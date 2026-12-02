@@ -1,19 +1,14 @@
-# MPLAD-SHIELD — Risk Intelligence and Review Prioritisation for MPLADS
+# MPLAD-SHIELD: risk scoring and review priority for MPLADS works
 
-Reads official MPLADS exports, reconciles sanctioned works with completion and
-payment records, and ranks works by how unusual they look against comparable
-works — producing a prioritised list for human review.
+MPLAD-SHIELD reads the official MPLADS exports, matches each sanctioned work with its completion and payment records, and ranks the works by how unusual they look next to similar works. The result is a list that tells a human reviewer which works to check first.
 
-**Detect → Explain → Prioritise → Investigate.** The system identifies unusual
-patterns. Human authorities make every decision.
+The tool only points at patterns that look unusual. Every decision about a work stays with the people reviewing it.
 
 ---
 
-## Two data modes — know which one you are looking at
+## Two data modes: check which one you're looking at
 
-This repository can run in two modes, and confusing them is the single most
-damaging mistake available here. The dashboard shows a banner on every page
-naming the mode, and every payload carries `meta.data_mode`.
+The repo can run on real data or on a synthetic benchmark, and mixing the two up is the worst mistake you can make with it. That's why the dashboard shows the mode in a banner on every page, and every payload carries it in `meta.data_mode`.
 
 | | Real data | Synthetic benchmark |
 |---|---|---|
@@ -23,12 +18,9 @@ naming the mode, and every payload carries `meta.data_mode`.
 | Records | 20,187 works from the supplied exports | 1,200 generated works |
 | Purpose | Screening real works for review | Measuring detector precision and recall |
 
-The synthetic mode exists for one reason: real MPLADS data carries no fraud
-labels, so precision and recall cannot be measured on it. The benchmark plants
-known irregularities so the detectors can be scored against ground truth. Its
-figures describe the detectors, never real-world performance.
+The synthetic mode exists for one reason. Real MPLADS data has no fraud labels, so there's no way to measure precision and recall on it. The benchmark plants known irregularities, so the detectors can be scored against a known answer. Its numbers describe how the detectors behave, not how they'd do in the real world.
 
-To check what you are looking at:
+To check which mode a payload is in:
 
 ```bash
 python -c "import json; print(json.load(open('outputs/scored.json'))['meta']['data_mode'])"
@@ -36,10 +28,9 @@ python -c "import json; print(json.load(open('outputs/scored.json'))['meta']['da
 
 ---
 
-## Quick start — real MPLADS data
+## Quick start with real MPLADS data
 
-Put the five exports in `data/raw/`, all from the **same House** and ideally the
-same download session so the totals reconcile:
+Put the five exports in `data/raw/`. They all need to come from the **same House**, and ideally from the same download session, so the totals add up:
 
 - `Works_Sanctioned.xlsx`
 - `Works_Completed.xlsx`
@@ -47,9 +38,7 @@ same download session so the totals reconcile:
 - `Works_Recommended.xlsx`
 - `Allocated_Limit_for_Honble_MPs.xlsx`
 
-The allocation export must match the works exports. A Lok Sabha allocation file
-will not join a Rajya Sabha works register — the two describe different MPs
-entirely, and the pipeline detects and reports this rather than forcing a join.
+The allocation export has to match the works exports. A Lok Sabha allocation file won't join a Rajya Sabha works register, because the two are about different MPs. The pipeline notices this and reports it instead of forcing the join.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -57,7 +46,7 @@ pip install -r requirements.txt
 
 python build_data.py          # ingest and reconcile  -> data/interim/
 python score_works.py         # score                 -> outputs/
-python -m pytest tests/ -q     # 67 tests
+python -m pytest tests/ -q    # 69 tests
 
 cd web
 npm install
@@ -65,8 +54,7 @@ npm run sync                  # copies both payloads into web/public/
 npm run dev                   # http://localhost:5173
 ```
 
-`openpyxl` cannot read these exports — they carry a malformed stylesheet — so
-ingestion uses `python-calamine`. This is a hard requirement, not a preference.
+`openpyxl` can't read these exports because their stylesheet is broken, so ingestion uses `python-calamine`. You need it installed; there's no fallback.
 
 ---
 
@@ -84,21 +72,11 @@ Allocated_Limit.xlsx ──> MP-level context only           v
                                                     React dashboard
 ```
 
-**Sanctioned is the spine.** Every sanctioned work appears exactly once.
-Expenditure is payment-level — 17,000 payments across 10,072 works, one work
-carrying 121 — so it is aggregated to one row per work *before* joining. A
-direct join would multiply works by their payment count and inflate every
-downstream figure; there is an assertion that fails loudly if row count changes.
+**Everything hangs off the sanctioned works.** Each sanctioned work appears exactly once. The expenditure file is one row per payment (17,000 payments across 10,072 works, and one work has 121 of them), so it's added up to one row per work *before* the join. Joining it directly would repeat each work once per payment and inflate every figure after it. An assertion stops the run if the row count changes.
 
-**Matching is exact.** Work IDs (`WS/MP187/2023-2024/1199`) sit inside the
-`Work` column of the sanctioned and completed exports and in a dedicated column
-in expenditure. On the supplied data: 100.0% of completed and 100.0% of
-expenditure works resolve to a sanctioned work, with zero duplicates and zero
-unmatched records.
+**Matching is exact.** Work IDs like `WS/MP187/2023-2024/1199` sit inside the `Work` column of the sanctioned and completed exports, and in their own column in the expenditure export. On the supplied data, 100.0% of completed works and 100.0% of expenditure works match a sanctioned work, with no duplicates and no unmatched records.
 
-**Nothing is dropped silently.** Four Grand Total rows were quarantined, each
-logged with its source file and original row number, and shown on the Data
-Quality page.
+**Nothing gets dropped without a record.** Four Grand Total rows were set aside, each logged with its source file and original row number, and they're listed on the Data Quality page.
 
 ---
 
@@ -113,63 +91,36 @@ Quality page.
 | Compliance | Deterministic rules, weighted by tier | 60 |
 | Multivariate | Isolation Forest + DBSCAN over scale-free features | 30 |
 
-**A detector never runs on a field that does not exist.** It reports `skipped`
-with the missing field named. Silence is not a zero — the Detectors page shows
-exactly what ran and what did not.
+**A detector never runs on a field that isn't there.** It reports `skipped` and names the missing field. A skipped detector isn't the same as a score of zero, and the Detectors page shows exactly what ran and what didn't.
 
-**Peer groups cascade.** `work_type + state` → `work_type` → `category + state`
-→ `state`, taking the first with at least 8 members. This matters: the scheme's
-own `Work category` field is 97.3% "Normal/Others", so comparing within it puts
-a road beside a classroom. The 96-value work type from the expenditure export
-is far stronger, and the peer level used is shown on every work.
+**Peer groups fall back in steps.** The order is `work_type + state`, then `work_type`, then `category + state`, then `state`, and the first group with at least 8 works is used. This matters because the scheme's own `Work category` field is "Normal/Others" for 97.3% of works, so grouping by it would compare a road with a classroom. The 96 work types in the expenditure export are a much better match, and every work shows which peer level it was compared at.
 
-**Combination.** Indicators combine as independent evidence (noisy-OR) rather
-than a weighted average, so a work flagrant on one dimension is not diluted by
-five quiet ones. Computed in log space, which makes the score *exactly* the sum
-of its indicator points — the UI asserts this on load.
+**How the scores combine.** The indicators are treated as independent evidence (a noisy-OR) instead of a weighted average, so a work that's extreme on one indicator isn't watered down by five normal ones. It's computed in log space, which makes the final score *exactly* the sum of the indicator points, and the dashboard checks this when it loads.
 
 ---
 
 ## Risk versus confidence
 
-They are different questions and are never merged.
+These answer different questions, so they're never merged into one number.
 
-**Risk indicator (0–100)** — how unusual the observed patterns are under the
-configured detectors. Not a probability of fraud, not a legal finding.
+**Risk indicator (0 to 100):** how unusual the work looks under the configured detectors. It isn't a probability of fraud and it isn't a legal finding.
 
-**Confidence** — how much that judgement can be relied on: record completeness,
-how many detectors could run, and above all peer-group strength. A work whose
-only peer group was the broad category fallback carries lower confidence than
-one compared against its own work type, and the reason is stated in words on
-the work's page.
+**Confidence:** how far you can rely on that risk number. It depends on how complete the record is, how many detectors could run, and most of all how strong the peer group is. A work that could only be compared at the broad category level gets lower confidence than one compared with its own work type, and the work's page says why in plain words.
 
-A high indicator with low confidence means check the record, not inspect the
-work.
+A high risk score with low confidence means "check the record first", not "go and inspect the work".
 
 ---
 
 ## Limitations
 
-1. **No fraud labels exist for real MPLADS data**, so precision and recall
-   cannot be measured on it. Any such figure in this repository comes from the
-   synthetic benchmark and describes the detectors only.
-2. **No rule threshold here is quoted from an MPLADS guideline document.** Each
-   is tagged `configurable`, `heuristic`, `financial_consistency` or
-   `data_quality`, and weighted accordingly. The ₹1 crore single-work ceiling is
-   a prototype value and must be confirmed before real use.
-3. **Two rules cannot run at all** on the supplied exports — inadmissible
-   category and cost revision — because no field supports them. They report
-   `not_evaluated`, never "passed".
-4. **`district` is inferred** from the IDA text. Its meaning requires
-   confirmation; the raw IDA string is always kept alongside.
-5. **`Work Status` is a workflow stage, not progress.** Only 919 works ever read
-   "Work Completed" while 10,232 appear in the completed export. The completed
-   file is authoritative.
-6. **The allocation file is cumulative** over an MP's tenure (≈₹15.4 crore
-   average), not the annual ₹5 crore entitlement.
-7. **Similar descriptions are not confirmed duplicates.** They are candidates
-   for verification, shown side by side for a human to judge.
-8. **No live government integration.** Nothing here connects to any MPLADS API.
+1. **There are no fraud labels for real MPLADS data**, so precision and recall can't be measured on it. Any such figure in this repo comes from the synthetic benchmark and only describes the detectors.
+2. **None of the rule thresholds are quoted from an MPLADS guideline document.** Each one is tagged `configurable`, `heuristic`, `financial_consistency` or `data_quality`, and weighted by that tag. The ₹1 crore limit for a single work is a prototype value and has to be confirmed before any real use.
+3. **Two rules can't run at all** on the supplied exports (inadmissible category and cost revision), because no field supports them. They report `not_evaluated`, never "passed".
+4. **`district` is worked out** from the IDA text. What it means still needs confirming, so the original IDA string is always kept next to it.
+5. **`Work Status` is a workflow step, not progress.** Only 919 works ever say "Work Completed", while 10,232 appear in the completed export. The completed file is the one to trust.
+6. **The allocation file is cumulative** over an MP's whole tenure (about ₹15.4 crore on average), not the yearly ₹5 crore entitlement.
+7. **Similar descriptions aren't confirmed duplicates.** They're shown side by side so a person can decide.
+8. **There's no live government connection.** Nothing here talks to any MPLADS API.
 
 ---
 
@@ -178,13 +129,13 @@ work.
 ```
 mplad_shield/
   ingest/        readers, normalise, validate, build_dataset, settings
-  risk/          config, features, detectors, pipeline   (V2 — real data)
+  risk/          config, features, detectors, pipeline   (V2, real data)
   config.py features.py detectors.py models.py scoring.py evaluate.py
-  data_gen.py    synthetic generator                     (V1 — benchmark only)
+  data_gen.py    synthetic generator                     (V1, benchmark only)
 build_data.py    ingest the exports
 score_works.py   score them
 run.py           synthetic benchmark
-web/             React dashboard (8 pages)
+web/             React dashboard (12 pages)
 data/raw/        put the exports here (git-ignored)
 outputs/         real payload
 ```
@@ -192,25 +143,18 @@ outputs/         real payload
 ## Tests
 
 ```bash
-python -m pytest tests/ -q          # 67 tests
-python -m pytest tests/test_ingest.py -q   # 23 — reading, parsing, matching
-python -m pytest tests/test_risk.py -q     # 25 — detectors, scoring, export
-python -m pytest tests/test_engine.py -q   # 19 — synthetic benchmark
+python -m pytest tests/ -q                 # 69 tests
+python -m pytest tests/test_ingest.py -q   # 28: reading, parsing, matching
+python -m pytest tests/test_risk.py -q     # 27: detectors, scoring, export
+python -m pytest tests/test_engine.py -q   # 14: synthetic benchmark
 ```
 
-The ingestion and risk suites build miniature workbooks shaped like the real
-exports — title row, headers on row 2, IDs inside descriptions, a Grand Total
-row — so they test the parsing rather than depending on the data being present.
-One test runs against the real files when they are in `data/raw/` and is skipped
-otherwise.
+The ingestion and risk tests build small workbooks shaped like the real exports (a title row, headers on row 2, IDs inside the descriptions, a Grand Total row), so they test the parsing without needing the real data. One test runs against the real files when they're in `data/raw/` and is skipped otherwise.
 
-The properties worth knowing are asserted, not assumed: a detector missing its
-field reports `skipped` and never `0.0`; the score decomposes exactly into the
-points shown; a weak peer group lowers confidence; and no output wording claims
-fraud.
+The behaviour that matters is tested, not assumed: a detector missing its field reports `skipped`, never `0.0`; the score splits exactly into the points shown; a weak peer group lowers confidence; and nothing in the output claims that a work is fraud.
 
-## Further reading
+## More docs
 
-- `VIVA.md` — questions, honest answers, demo flow, figures to memorise
-- `AUDIT.md` — dataset profile and detector compatibility
-- `UPGRADE_PLAN.md` — what remains
+- `VIVA.md`: notes for the project viva, with likely questions, the demo flow and the key numbers
+- `AUDIT.md`: what's in the dataset and which detectors it supports
+- `UPGRADE_PLAN.md`: what's still left to do
