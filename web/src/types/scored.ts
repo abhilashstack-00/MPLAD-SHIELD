@@ -38,6 +38,17 @@ export interface Explanation {
   detail: string;
 }
 
+/** One group a work belongs to, and how fast that group finishes works. */
+export interface DelayFactor {
+  factor: string;
+  name: string;
+  /** Works finished divided by works expected at the usual rate. 1 is usual. */
+  pace: number;
+  finished: number;
+  expected: number;
+  effect: number;
+}
+
 export interface Work {
   work_id: string;
   work_description: Str;
@@ -78,6 +89,14 @@ export interface Work {
   cost_per_item?: Num;
   /** The text points to a list or several places without giving a number. */
   items_unstated?: boolean;
+
+  /** Delay forecast. Present only for recent open works, never part of the score. */
+  delay_chance?: Num;
+  delay_usual_chance?: Num;
+  delay_band?: Str;
+  delay_days_left?: Num;
+  delay_reason?: Str;
+  delay_factors?: DelayFactor[];
 
   days_recommendation_to_sanction: Num;
   days_sanction_to_reference: Num;
@@ -304,6 +323,40 @@ export interface RecommendationPipeline {
   oldest: PipelineWork[];
 }
 
+export interface DelayBand {
+  band: string;
+  works: number;
+  value: Num;
+  tested: number;
+  said_pct: Num;
+  stayed_open_pct: Num;
+}
+
+export interface DelayTestDate {
+  date: string;
+  rated: number;
+  stayed_open_pct: number;
+  ranked_right_pct: number;
+  age_only_pct: number;
+  state_only_pct: number;
+}
+
+export interface DelayForecastSummary {
+  available: boolean;
+  reason?: string;
+  horizon_days: number;
+  horizon_note: string;
+  very_likely_from_pct: number;
+  likely_from_pct: number;
+  rated: number;
+  rated_value: number;
+  learned_from_works: number;
+  bands: DelayBand[];
+  test_dates: DelayTestDate[];
+  tested: number;
+  average: { ranked_right_pct: Num; age_only_pct: Num; state_only_pct: Num };
+}
+
 export interface ScoredPayload {
   meta: {
     generated_at: string;
@@ -349,6 +402,8 @@ export interface ScoredPayload {
   };
   early_warning: EarlyWarningRow[];
   recommendation_pipeline: RecommendationPipeline;
+  /** Absent in payloads written before engine v2.1. */
+  delay_forecast?: DelayForecastSummary;
   priority_queue: QueueRow[];
   similar_pairs: SimilarPair[];
   works: Work[];

@@ -6,6 +6,7 @@ import { PeerComparison } from "../components/PeerComparison";
 import { EmptyState } from "../components/EmptyState";
 import { DisclaimerBanner } from "../components/DisclaimerBanner";
 import { ReviewPanel } from "../components/ReviewPanel";
+import { DelayCard } from "../components/DelayCard";
 import { useWork, useWorkDetail } from "../data/loadScored";
 import { formatDate, formatINR, formatNumber, formatPct } from "../lib/format";
 
@@ -198,6 +199,8 @@ export function WorkDetail() {
           </dl>
         </section>
       </div>
+
+      <DelayCard work={work} />
 
       <section className="card">
         <h2 className="card__title">Provenance</h2>

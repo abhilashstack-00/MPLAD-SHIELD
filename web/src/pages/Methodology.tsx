@@ -101,6 +101,19 @@ export function Methodology() {
       </section>
 
       <section className="card">
+        <h2 className="card__title">Delay forecast</h2>
+        <p>
+          The forecast is separate from the indicator and never changes a score.
+          It asks one question about each recent open work: will it still be open
+          when it reaches the review mark? It learns from every month of every
+          past work, compares how fast each district, state and work type
+          finishes, and combines these with a logistic regression. The Member of
+          Parliament is not an input. Its record on past dates is shown on the
+          Delay forecast page, next to two simple guesses.
+        </p>
+      </section>
+
+      <section className="card">
         <h2 className="card__title">Run provenance</h2>
         <dl className="kv">
           <dt>Data mode</dt><dd>{meta.data_mode}</dd>

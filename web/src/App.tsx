@@ -7,6 +7,7 @@ import { SimilarWorks } from "./pages/SimilarWorks";
 import { Stakeholders } from "./pages/Stakeholders";
 import { Trends } from "./pages/Trends";
 import { EarlyWarning } from "./pages/EarlyWarning";
+import { DelayForecast } from "./pages/DelayForecast";
 import { Pipeline } from "./pages/Pipeline";
 import { DataQuality } from "./pages/DataQuality";
 import { Detectors } from "./pages/Detectors";
@@ -18,6 +19,7 @@ const NAV = [
   { to: "/", label: "Overview", end: true },
   { to: "/queue", label: "Priority queue", end: false },
   { to: "/early-warning", label: "Early warning", end: false },
+  { to: "/delay-forecast", label: "Delay forecast", end: false },
   { to: "/pipeline", label: "Recommendation pipeline", end: false },
   { to: "/stakeholders", label: "Stakeholder views", end: false },
   { to: "/trends", label: "Trends", end: false },
@@ -77,6 +79,7 @@ export default function App() {
             <Route path="/stakeholders" element={<Stakeholders />} />
             <Route path="/trends" element={<Trends />} />
             <Route path="/early-warning" element={<EarlyWarning />} />
+            <Route path="/delay-forecast" element={<DelayForecast />} />
             <Route path="/pipeline" element={<Pipeline />} />
             <Route path="/detectors" element={<Detectors />} />
             <Route path="/quality" element={<DataQuality />} />
