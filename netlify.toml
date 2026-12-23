@@ -1,0 +1,19 @@
+# Netlify build settings.
+#
+# The site lives in web/, not the repository root — pointing Netlify at the
+# root is why the deploy returned "Page not found": there is no index.html
+# there to serve.
+
+[build]
+  base    = "web"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Payloads are large static JSON that change only when the engine re-runs.
+[[headers]]
+  for = "/*.json"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"

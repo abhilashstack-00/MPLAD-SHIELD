@@ -48,6 +48,8 @@ jobs:
 
       - name: Build dashboard
         working-directory: web
+        env:
+          BASE_PATH: /MPLAD-SHIELD/
         run: |
           npm ci
           npm run build

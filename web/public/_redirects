@@ -1,0 +1,4 @@
+# Single-page app: every route must fall through to index.html.
+# Without this, /queue and /works/WS%2FMP187... return 404 on a hard refresh
+# or a shared link, because no such file exists on disk.
+/*  /index.html  200

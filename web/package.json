@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pages": "tsc -b && BASE_PATH=/MPLAD-SHIELD/ vite build",
     "preview": "vite preview",
-    "sync": "node scripts/sync-scored.mjs"
+    "sync": "node scripts/sync-scored.mjs",
+    "deploy:check": "node scripts/check-deploy.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
