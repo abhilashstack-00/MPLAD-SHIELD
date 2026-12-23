@@ -22,13 +22,14 @@ export function WorkDetail() {
   const summary = useWork(id);
   const { detail, loaded } = useWorkDetail(id);
 
-  // The index entry renders immediately; the fuller record replaces it once
-  // the detail payload arrives, so the page is never blank while waiting.
-  const work = detail ?? summary;
-
-  if (!loaded && !summary) {
+  // The index carries only the list fields, so the page waits for the full
+  // record. Drawn from the index alone, a work with payments would read "No
+  // payment record" until the detail arrives.
+  if (!loaded) {
     return <EmptyState title="Loading work…" />;
   }
+
+  const work = detail ?? summary;
 
   if (!work) {
     return (
@@ -108,7 +109,7 @@ export function WorkDetail() {
             <dd>{formatINR(work.sanction_amount)}</dd>
             <dt>Recorded expenditure</dt>
             <dd>
-              {work.total_expenditure === null
+              {work.total_expenditure == null
                 ? "No payment record"
                 : `${formatINR(work.total_expenditure)} (${formatPct(
                     (work.expenditure_ratio ?? 0) * 100, 0
@@ -116,7 +117,7 @@ export function WorkDetail() {
             </dd>
             <dt>Payments</dt>
             <dd>
-              {work.payment_count === null
+              {work.payment_count == null
                 ? "—"
                 : `${formatNumber(work.payment_count)} across ${formatNumber(
                     work.distinct_vendors
@@ -140,7 +141,7 @@ export function WorkDetail() {
             <dd>{formatDate(work.sanction_date)}</dd>
             <dt>Recommendation to sanction</dt>
             <dd>
-              {work.days_recommendation_to_sanction === null
+              {work.days_recommendation_to_sanction == null
                 ? "—"
                 : `${formatNumber(work.days_recommendation_to_sanction)} days`}
             </dd>
@@ -148,7 +149,7 @@ export function WorkDetail() {
             <dd>{work.completion_date ? formatDate(work.completion_date) : "Not recorded"}</dd>
             <dt>Elapsed</dt>
             <dd>
-              {work.days_sanction_to_reference === null
+              {work.days_sanction_to_reference == null
                 ? "—"
                 : `${formatNumber(work.days_sanction_to_reference)} days (to ${
                     work.age_basis === "completion_date" ? "completion" : "the as-of date"
@@ -156,7 +157,7 @@ export function WorkDetail() {
             </dd>
             <dt>Peer median duration</dt>
             <dd>
-              {work.peer_median_duration === null
+              {work.peer_median_duration == null
                 ? "Not available"
                 : `${formatNumber(work.peer_median_duration)} days`}
             </dd>

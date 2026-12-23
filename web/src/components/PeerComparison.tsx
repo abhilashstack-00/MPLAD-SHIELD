@@ -12,7 +12,8 @@ import type { Work } from "../types/scored";
 export function PeerComparison({ work }: { work: Work }) {
   const { peer_median_cost, peer_cost_percentile, peer_size, sanction_amount, peer_level } = work;
 
-  if (peer_median_cost === null || peer_cost_percentile === null) {
+  // The engine leaves empty fields out of the record, so they arrive undefined.
+  if (peer_median_cost == null || peer_cost_percentile == null) {
     return (
       <p className="muted">
         No adequate peer group was available, so no cost comparison was attempted

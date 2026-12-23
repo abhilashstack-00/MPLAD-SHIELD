@@ -25,9 +25,14 @@ export function formatINR(value: number | null | undefined): string {
   return INR.format(value);
 }
 
+const CRORE = 1_00_00_000;
+
 /** Short form for dense table cells: ₹1.2Cr, ₹15.8L. */
 export function formatINRCompact(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  // From a thousand crore up, browsers print "₹1.8KCr" or "₹1.8TCr". Nobody
+  // reads that as 1,763 crore, so the crores are written out.
+  if (Math.abs(value) >= 1000 * CRORE) return `${INR.format(value / CRORE)}Cr`;
   return INR_COMPACT.format(value);
 }
 
