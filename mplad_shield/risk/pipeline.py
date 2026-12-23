@@ -321,6 +321,8 @@ EXPORT_FIELDS = [
     "data_completeness", "detectors_evaluated", "peer_strength", "confidence_reason",
     "risk_score", "risk_band", "confidence", "confidence_band",
     "primary_reason", "assessment", "briefing", "source_file", "source_row",
+    "delay_chance", "delay_usual_chance", "delay_band", "delay_days_left", "delay_reason",
+    "delay_factors",
 ] + [f"points_{n}" for n in INDICATORS]
 
 
@@ -349,11 +351,15 @@ def export(
     allocation: pd.DataFrame | None = None,
     recommendation_pipeline: pd.DataFrame | None = None,
     as_of: str | None = None,
+    delay_forecast: dict | None = None,
 ) -> dict:
     """Write the payload the dashboard reads."""
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     scored = result["scored"]
+    # Joined here, after scoring is finished, so a forecast cannot reach a score.
+    if delay_forecast is not None:
+        scored = scored.join(delay_forecast["works"])
 
     # ---- audience-level views, trends and early warning ------------------
     reference = pd.Timestamp(as_of or ingest_report["config"]["as_of_date"])
@@ -386,6 +392,8 @@ def export(
         "work_id", "work_description", "state", "district", "work_category",
         "work_type", "sanction_amount", "work_status", "risk_score", "risk_band",
         "confidence", "confidence_band", "primary_reason",
+        "delay_chance", "delay_usual_chance", "delay_band", "delay_days_left",
+        "delay_reason",
     ]
     index_fields = [c for c in index_fields if c in scored.columns]
 
@@ -513,6 +521,7 @@ def export(
         },
         "early_warning": records(warnings),
         "recommendation_pipeline": pipeline_summary,
+        "delay_forecast": delay_forecast["summary"] if delay_forecast else {"available": False},
         "detail_scope": detail_scope,
         "detail_available_for": len(details),
         "works": works,

@@ -4,7 +4,7 @@ import argparse, json
 from pathlib import Path
 import pandas as pd
 from mplad_shield.risk.config import RiskConfig
-from mplad_shield.risk import pipeline
+from mplad_shield.risk import delay, pipeline
 
 
 def main():
@@ -29,7 +29,9 @@ def main():
     report = json.loads((Path(args.interim) / "ingest_report.json").read_text())
     print(f"Loaded {len(works):,} works")
 
-    result = pipeline.run(works, RiskConfig())
+    config = RiskConfig()
+    result = pipeline.run(works, config)
+    forecast = delay.run(works, pd.Timestamp(report["config"]["as_of_date"]), config.delay)
     queue_size = args.top
     if queue_size <= 0:
         queue_size = int((result["scored"]["risk_band"] != "Low").sum())
@@ -41,6 +43,7 @@ def main():
         detail_scope=args.detail_scope,
         allocation=allocation,
         recommendation_pipeline=rec_pipeline,
+        delay_forecast=forecast,
     )
     s = result["scored"]
 
@@ -63,6 +66,18 @@ def main():
     bulk = s["item_count"] > 1
     print(f"\n=== COST PER ITEM ===\n  {bulk.sum():,} bulk orders compared per item, "
           f"{s['items_unstated'].sum():,} point to several items without a number")
+
+    print("\n=== DELAY FORECAST (not part of the risk score) ===")
+    summary = forecast["summary"]
+    if summary["available"]:
+        for t in summary["test_dates"]:
+            print(f"  on {t['date']}  rated={t['rated']:>5,}  ranked right={t['ranked_right_pct']:.1f}%"
+                  f"  (age only {t['age_only_pct']:.1f}%, state only {t['state_only_pct']:.1f}%)")
+        for b in summary["bands"]:
+            print(f"  {b['band']:<20} works={b['works']:>5,}  past works that stayed open="
+                  f"{b['stayed_open_pct']}% of {b['tested']:,}")
+    else:
+        print(f"  not available: {summary['reason']}")
 
     print("\n=== DECOMPOSITION CHECK ===")
     pts = s[[c for c in s.columns if c.startswith("points_")]].sum(axis=1)

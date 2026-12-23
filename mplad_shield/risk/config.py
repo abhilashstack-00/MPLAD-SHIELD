@@ -151,6 +151,37 @@ class ModelParams:
     min_rows_to_fit: int = 200
 
 
+@dataclass
+class DelayParams:
+    """
+    Settings for the delay forecast. It never feeds the risk score.
+
+    Six months is the half-way mark of the one year in which the scheme
+    generally expects a sanctioned work to be finished. It is also the longest
+    period this register can test properly: a one-year forecast was tried and
+    did not rank works reliably on past dates.
+    """
+    horizon_days: int = 180
+    month_days: int = 30
+    # Works added to both sides of a group's pace, so a district with two works
+    # cannot look twice as fast as everyone else on the strength of one.
+    pace_smoothing: float = 20.0
+    folds: int = 5
+    regularisation: float = 0.5
+    min_works: int = 500
+    random_state: int = 42
+    # The forecast is checked by going back to this many past dates.
+    test_dates: int = 6
+    test_gap_days: int = 60
+    very_likely: float = 0.90
+    likely: float = 0.70
+    # Below this, a district, state or work type is described as "usual pace".
+    notable_effect: float = 0.1
+    # A forecast is never certain, so no work is shown above this or below its
+    # mirror image.
+    most_certain: float = 0.99
+
+
 # ---------------------------------------------------------------- rules
 
 @dataclass
@@ -211,6 +242,7 @@ RULES = [
 class RiskConfig:
     thresholds: Thresholds = field(default_factory=Thresholds)
     model: ModelParams = field(default_factory=ModelParams)
+    delay: DelayParams = field(default_factory=DelayParams)
     rules: list = field(default_factory=lambda: list(RULES))
     # Prototype value. 106 of the supplied works exceed it. It is NOT taken
     # from a guideline document and must be confirmed before real use.
