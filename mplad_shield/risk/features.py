@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .config import RiskConfig
+from .quantity import points_to_several, read_item_count
 
 MAD_TO_SIGMA = 1.4826
 
@@ -31,22 +32,19 @@ PEER_LEVELS = [
 ]
 
 
-def _robust_z(values: pd.Series) -> pd.Series:
+def _robust_spread(values: pd.Series) -> float:
     """
-    Deviation from the group median in MAD units.
+    Usual distance from the group median, in MAD units; NaN when all are equal.
 
     Median and MAD are used rather than mean and standard deviation because a
     single inflated sanction would otherwise inflate the very yardstick it is
     being measured against.
     """
-    median = values.median()
-    mad = (values - median).abs().median()
-    if not np.isfinite(mad) or mad == 0:
-        std = values.std()
-        if not np.isfinite(std) or std == 0:
-            return pd.Series(0.0, index=values.index)
-        return (values - median) / std
-    return (values - median) / (mad * MAD_TO_SIGMA)
+    mad = (values - values.median()).abs().median()
+    if np.isfinite(mad) and mad > 0:
+        return mad * MAD_TO_SIGMA
+    std = values.std()
+    return std if np.isfinite(std) and std > 0 else np.nan
 
 
 def assign_peer_groups(works: pd.DataFrame, config: RiskConfig) -> pd.DataFrame:
@@ -98,7 +96,21 @@ def build(works: pd.DataFrame, config: RiskConfig) -> pd.DataFrame:
     # and are strongly right-skewed, so a linear deviation would flag every
     # large work type rather than every unusual work.
     amount = out["sanction_amount"].where(out["sanction_amount"] > 0)
+
+    # A bulk order is judged per item, or 69 lights read as one light at 69
+    # times the price. The yardstick stays the peer group's own sanctions, so
+    # reading a number in one description never moves another work's score.
     out["log_amount"] = np.log10(amount)
+    usual = amount.groupby(out["peer_key"]).transform("median")
+    items = read_item_count(
+        out["work_description"], amount, config.thresholds.item_count_within
+    )
+    plausible = amount / items >= config.thresholds.min_item_cost_ratio * usual
+    out["item_count"] = items.where(plausible, 1)
+    # Said out loud rather than guessed: "as per attached list" may be a bulk
+    # order, but nothing in the record says how large.
+    out["items_unstated"] = points_to_several(out["work_description"]) & (out["item_count"] == 1)
+    out["cost_per_item"] = amount / out["item_count"]
 
     out["peer_median_cost"] = np.nan
     out["cost_robust_z"] = 0.0
@@ -107,11 +119,11 @@ def build(works: pd.DataFrame, config: RiskConfig) -> pd.DataFrame:
     if has_peer.any():
         by_peer = out.loc[has_peer].groupby("peer_key")
         out.loc[has_peer, "peer_median_cost"] = by_peer["sanction_amount"].transform("median")
-        out.loc[has_peer, "cost_robust_z"] = (
-            by_peer["log_amount"].transform(_robust_z).fillna(0.0)
-        )
+        above_median = np.log10(out["cost_per_item"]) - by_peer["log_amount"].transform("median")
+        spread = by_peer["log_amount"].transform(_robust_spread)
+        out.loc[has_peer, "cost_robust_z"] = (above_median / spread).fillna(0.0)
         out.loc[has_peer, "peer_cost_percentile"] = (
-            by_peer["sanction_amount"].rank(pct=True) * 100
+            by_peer["cost_per_item"].rank(pct=True) * 100
         ).round(1)
 
     # --- timeline -----------------------------------------------------------

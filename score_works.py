@@ -60,6 +60,10 @@ def main():
     print("\nconfidence bands:"); print(s["confidence_band"].value_counts().to_string())
     print("\npeer levels used:"); print(s["peer_level"].value_counts().to_string())
 
+    bulk = s["item_count"] > 1
+    print(f"\n=== COST PER ITEM ===\n  {bulk.sum():,} bulk orders compared per item, "
+          f"{s['items_unstated'].sum():,} point to several items without a number")
+
     print("\n=== DECOMPOSITION CHECK ===")
     pts = s[[c for c in s.columns if c.startswith("points_")]].sum(axis=1)
     print(f"  max |sum(points) - risk_score| = {(pts - s['risk_score']).abs().max():.3f}")

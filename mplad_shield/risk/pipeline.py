@@ -171,11 +171,18 @@ def _reason(name: str, row: pd.Series) -> str:
     if name == "cost_deviation":
         median = row.get("peer_median_cost")
         if pd.notna(median):
+            items = int(row.get("item_count") or 1)
+            each = f" for {items} items, Rs {row['cost_per_item']:,.0f} each," if items > 1 else ""
+            unstated = (
+                ". The description points to several items without a number, so the "
+                "whole amount was compared"
+                if row.get("items_unstated") else ""
+            )
             return (
-                f"Sanctioned at Rs {row['sanction_amount']:,.0f} against a peer median of "
+                f"Sanctioned at Rs {row['sanction_amount']:,.0f}{each} against a peer median of "
                 f"Rs {median:,.0f} ({row.get('peer_cost_percentile', float('nan')):.0f}th "
                 f"percentile among {int(row.get('peer_size', 0))} comparable works, "
-                f"grouped by {row.get('peer_level', 'n/a')})"
+                f"grouped by {row.get('peer_level', 'n/a')}){unstated}"
             )
         return "Cost is high relative to comparable works"
 
@@ -307,7 +314,8 @@ EXPORT_FIELDS = [
     "expenditure_ratio", "payment_count", "max_single_payment", "distinct_vendors",
     "primary_vendor", "first_payment_date", "last_payment_date",
     "peer_key", "peer_level", "peer_size", "peer_median_cost", "peer_cost_percentile",
-    "cost_robust_z", "days_recommendation_to_sanction", "days_sanction_to_reference",
+    "cost_robust_z", "item_count", "cost_per_item", "items_unstated",
+    "days_recommendation_to_sanction", "days_sanction_to_reference",
     "peer_median_duration", "age_basis", "similar_work_id", "similarity_score",
     "rule_reasons", "identical_description_count", "vendor_district_share",
     "data_completeness", "detectors_evaluated", "peer_strength", "confidence_reason",

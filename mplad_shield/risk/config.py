@@ -13,8 +13,8 @@ of the supplied exports establishes one.
 
 from dataclasses import dataclass, field
 
-ENGINE_VERSION = "v2.0"
-CONFIG_VERSION = "risk-v2-1"
+ENGINE_VERSION = "v2.1"
+CONFIG_VERSION = "risk-v2-2"
 
 INDICATORS = [
     "cost_deviation",
@@ -73,6 +73,15 @@ class Thresholds:
     # work costing far less than its peers is a saving or a data problem, not
     # the pattern this system exists to surface.
     cost_z_saturate: float = 4.0
+    # Some sanctions are bulk orders, so cost is compared per item when the
+    # description states how many (see quantity.py). The stated number is only
+    # used if each item would still cost at least this share of a usual work of
+    # its kind. Below a tenth, the number is probably counting something else.
+    min_item_cost_ratio: float = 0.1
+    # A count is only looked for in this many characters. A long description
+    # lists several different things, and the first number in it does not
+    # describe the whole.
+    item_count_within: int = 130
 
     # --- timeline ----------------------------------------------------------
     # Expressed as a multiple of the peer group's own median duration, because

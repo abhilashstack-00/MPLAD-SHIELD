@@ -363,14 +363,22 @@ def briefing(row: pd.Series) -> str:
     )
 
     median = row.get("peer_median_cost")
+    items = int(row.get("item_count") or 1)
     if pd.notna(median) and median and pd.notna(row.get("sanction_amount")):
-        multiple = row["sanction_amount"] / median
-        if multiple >= 2:
+        each = row["sanction_amount"] / items
+        multiple = each / median
+        if items > 1 or multiple >= 2:
+            subject = f"It covers {items} items at {_rupees(each)} each," if items > 1 else "It is"
             parts.append(
-                f"It is {multiple:.1f} times the median of {_rupees(median)} for"
+                f"{subject} {multiple:.1f} times the median of {_rupees(median)} for"
                 f" {int(row.get('peer_size', 0))} comparable works grouped by"
                 f" {row.get('peer_level', 'peer group')}."
             )
+            if row.get("items_unstated"):
+                parts.append(
+                    "Its description points to several items without a number, so the"
+                    " whole amount was compared."
+                )
 
     ratio = row.get("expenditure_ratio")
     if row.get("is_completed") and pd.isna(row.get("total_expenditure")):
