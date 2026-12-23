@@ -81,6 +81,12 @@ export function Methodology() {
           that fallback lowers the confidence attached to the result rather than
           being hidden.
         </p>
+        <p>
+          Some sanctions are bulk orders. When the description states how many
+          items it covers, the cost of one item is compared instead of the whole
+          amount. When it only points to a list, the whole amount is compared and
+          the work says so.
+        </p>
       </section>
 
       <section className="card">

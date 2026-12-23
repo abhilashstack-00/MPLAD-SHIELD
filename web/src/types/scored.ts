@@ -73,6 +73,11 @@ export interface Work {
   peer_cost_percentile: Num;
   cost_robust_z: Num;
   peer_strength: Num;
+  /** Items the description states this sanction covers; 1 where it does not say. */
+  item_count?: Num;
+  cost_per_item?: Num;
+  /** The text points to a list or several places without giving a number. */
+  items_unstated?: boolean;
 
   days_recommendation_to_sanction: Num;
   days_sanction_to_reference: Num;

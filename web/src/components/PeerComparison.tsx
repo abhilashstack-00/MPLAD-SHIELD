@@ -1,4 +1,4 @@
-import { formatINR, ordinal } from "../lib/format";
+import { formatINR, formatNumber, ordinal } from "../lib/format";
 import type { Work } from "../types/scored";
 
 /**
@@ -8,6 +8,9 @@ import type { Work } from "../types/scored";
  * category group where the scheme's own category is 97% "Normal/Others", and a
  * cost finding built on that deserves to be read more sceptically than one
  * built on same-work-type comparison.
+ *
+ * A bulk order is compared per item, so the number of items is stated next to
+ * the price. Without it, the figures would not match the sanctioned amount.
  */
 export function PeerComparison({ work }: { work: Work }) {
   const { peer_median_cost, peer_cost_percentile, peer_size, sanction_amount, peer_level } = work;
@@ -37,9 +40,18 @@ export function PeerComparison({ work }: { work: Work }) {
       <div className="peer__caption">
         <span>Peer median {formatINR(peer_median_cost)}</span>
         <span>
-          This work {formatINR(sanction_amount)} · {ordinal(peer_cost_percentile)} percentile
+          {(work.item_count ?? 1) > 1
+            ? `${formatNumber(work.item_count)} items at ${formatINR(work.cost_per_item)} each`
+            : `This work ${formatINR(sanction_amount)}`}{" "}
+          · {ordinal(peer_cost_percentile)} percentile
         </span>
       </div>
+      {work.items_unstated && (
+        <p className="muted" style={{ fontSize: 13, marginBottom: 0 }}>
+          The description points to several items without giving a number, so the
+          whole amount was compared. It may be a bulk order: check the list.
+        </p>
+      )}
     </div>
   );
 }
