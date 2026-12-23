@@ -4,6 +4,8 @@ MPLAD-SHIELD reads the official MPLADS exports, matches each sanctioned work wit
 
 The tool only points at patterns that look unusual. Every decision about a work stays with the people reviewing it.
 
+**Live demo:** https://mplad-shield-v8.netlify.app (20,187 real works, data as of 24 September 2026)
+
 ---
 
 ## Two data modes: check which one you're looking at
