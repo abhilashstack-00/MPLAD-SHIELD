@@ -20,6 +20,21 @@ the register, but they are recorded project by project and never ranked. A
 district officer with capacity to inspect fifty works has no way to know which
 fifty. We turn a flat register into a ranked review queue with stated reasons.
 
+**Do the official rules say how many works to inspect?** *(a strong point to make)*
+Yes. The [MPLADS Guidelines 2023](https://pbeso.punjab.gov.in/esostatic/Static/PDF/MPLADS/Guidelines/MPLADSGuidelines2023.pdf)
+say the district authority must inspect at least 10% of running works every year
+(para 4.5.2). They do not say which ones. In our data 9,955 works are still
+open, so that is about 1,000 works to pick. Our list puts the most unusual ones
+first.
+
+**What time limits do the rules set?**
+45 days to sanction or reject a recommendation (para 3.2.4), and generally one
+year to finish the work (para 3.2.12). In our data 67% of works took longer than
+45 days from recommendation to sanction, and 2,977 works sanctioned a year ago
+or more are still open. Be careful with the 67%: the 45 days start when the
+district *receives* the recommendation and pause during elections, and our data
+has only the recommendation date.
+
 **What is MPLADS?**
 The Members of Parliament Local Area Development Scheme. Each MP recommends
 development works in their constituency; the district authority sanctions and
@@ -74,6 +89,15 @@ yardstick it is measured against. Comparison is in log space since amounts span
 ₹10,000 to ₹7.35 crore. Only the upper tail scores — a cheap work is a saving
 or a data problem, not what we are looking for.
 
+**What about bulk orders, like 69 lights in one work?**
+We compare the cost of one item. The engine reads the number from the
+description ("69 semi high mast light"), or from a written unit price that
+divides the amount exactly. That order is ₹1.90 crore, which looks 91 times the
+median if you compare it whole. Per light it is ₹2.76 lakh, 1.3 times the
+median of ₹2.10 lakh. 257 works are compared this way, and it took 114 of them
+out of the High band. Where the text only says "as per attached list", we
+compare the whole amount and say so on the page.
+
 **How do you choose peer groups?** *(a strong question to invite)*
 A cascade: work type + state → work type → category + state → state, taking the
 first with at least 8 members. This matters because the scheme's own
@@ -97,9 +121,46 @@ duplicates differ by a transliteration or typo — "Instalation" against
 similar works requiring verification**, never confirmed duplicates, and show
 both records side by side for a human to judge.
 
+**How does the delay forecast work?**
+For every month of every past work, we know whether the work finished in that
+month. Each district, state and work type gets a pace: works finished, divided
+by the works that would have finished at the usual rate. In Ranchi, 4 works
+finished where 226 would be usual. A logistic regression turns those paces into
+a chance of finishing in each month that is left. Multiply the chances of *not*
+finishing, and you get the chance that the work is still open 180 days after
+sanction. The proper name is a discrete-time survival model.
+
+**How good is the delay forecast?**
+We went back to six past dates, gave the model only what was known on each day,
+and checked 20,141 forecasts against what happened. Take one work that stayed
+open and one that finished: the model gave the higher chance to the right one
+72% of the time. A coin toss gets 50%, and guessing by age or by state alone
+gets 65%. On the two oldest dates one of those guesses did better, because the
+model had less history to learn from.
+
+**Most works stay open anyway. So is it useful?**
+Yes, for the ranking. On past dates 82% of these works were still open at 180
+days. Of the works the model called "may finish in time", 44% really finished,
+against 18% overall. The officer sees which new works need a call now.
+
+**Why 180 days and not one year?**
+The guidelines say a work should generally finish within one year (para 3.2.12),
+so 180 days is about the half-way check. We tried one year. There is not enough
+history yet to test it properly, and it did not rank works reliably, so we left
+it out.
+
+**Is the MP used in the forecast?**
+No. It did not improve the forecast on past dates, and a public tool should not
+rate an elected person by name.
+
+**Does the forecast change the risk score?**
+No. The score describes what the record shows today. The forecast is about the
+future and can be wrong, so it is kept on its own page. A test checks this.
+
 **Why unsupervised learning? Why not supervised?**
-Because there are no labels. No MPLADS export marks a work as fraudulent, so
-there is nothing honest to train a classifier on. Isolation Forest and DBSCAN
+For the risk score, because there are no labels. No MPLADS export marks a work
+as fraudulent, so there is nothing honest to train a classifier on. The delay
+forecast *is* supervised, because completion dates tell us the right answer. Isolation Forest and DBSCAN
 find works that are unremarkable on every single dimension but implausible in
 combination. Claiming supervised fraud detection would require a labelled
 dataset we do not have.
@@ -152,14 +213,14 @@ separate output directory with its own data-mode banner.
 
 **3. "Why should we trust your risk score?"**
 Don't trust the number — read the breakdown. Every score decomposes exactly
-into per-detector points, each with the actual figures: "97% of funds drawn
-against 44% physical progress", "₹1.90 crore against a peer median of ₹2.10
-lakh across 924 comparable works". If you disagree with a reason, you can see
-and reject it. A score you cannot interrogate would deserve no trust.
+into per-detector points, each with the actual figures: "₹25 lakh against a
+peer median of ₹5 lakh among 184 comparable works", "recorded as completed but
+carries no payment record". If you disagree with a reason, you can see and
+reject it. A score you cannot interrogate would deserve no trust.
 
 **4. "Why can't the existing MPLADS dashboard do this?"**
 eSAKSHI records and monitors works individually and does it well. What it does
-not do is compare across works — nothing there tells you this sanction is 40×
+not do is compare across works — nothing there tells you this sanction is 5×
 its peer median, or that a near-identical work was sanctioned in the next
 block. That cross-project view is the gap we identified and the thing we built.
 
@@ -177,9 +238,10 @@ source row numbers and shown on the Data Quality page. We also score data
 completeness per work and factor it into confidence.
 
 **7. "What about false positives?"**
-Expected and designed for. Works are ranked, not accused. High band is 3.4% of
-the register — 681 of 20,187 — which is a queue a district team can work
-through. Every flag carries its reasons and peer context so it can be dismissed
+Expected and designed for. Works are ranked, not accused. High band is 2.8% of
+the register — 569 of 20,187 — which is a queue a district team can work
+through. Bulk orders were our biggest source of them, so cost is now compared
+per item. Every flag carries its reasons and peer context so it can be dismissed
 quickly, and confidence flags works whose evidence is thin.
 
 **8. "Why AI instead of simple rules?"**
@@ -201,14 +263,15 @@ authentication bypassed.
 **11. "What is genuinely implemented, and what is planned?"**
 Implemented: ingestion and reconciliation of the four exports, the unified
 work-level dataset, six detectors, the rule engine, scoring with exact
-decomposition, an eight-page dashboard, and 67 tests.
+decomposition, cost per item for bulk orders, the delay forecast, a 13-page
+dashboard, and 108 tests.
 Not implemented: the Express API, PostgreSQL and PostGIS persistence, reviewer
 workflow actions that write back, and authentication. Those are documented as
 future architecture, not claimed as existing.
 
 **12. "How would this scale to national data?"**
 The engine is O(n) except similarity, which is blocked by district so it never
-compares every pair. 20,187 works score in seconds. At national scale the
+compares every pair. 20,187 works score in under a minute on a laptop. At national scale the
 changes needed are database persistence instead of JSON, server-side paging in
 the UI, and PostGIS for spatial blocking — all designed for, none built.
 
@@ -221,7 +284,9 @@ Volunteer at least three before being asked.
 1. **The benchmark is synthetic.** Real MPLADS data has no fraud labels, so
    precision and recall cannot be measured on it.
 2. **No threshold here is an official MPLADS rule.** The ₹1 crore ceiling is a
-   prototype value tagged `configurable` and must be verified.
+   prototype value tagged `configurable`. The guidelines' own ₹1 crore limit is
+   for one society or trust over an MP's term (para 6.2.6.2), not for a single
+   work.
 3. **Two rules cannot run** on the supplied exports and report
    `not_evaluated` rather than "passed".
 4. **`district` is inferred** from the IDA text; meaning requires confirmation.
@@ -232,6 +297,8 @@ Volunteer at least three before being asked.
    across wards.
 8. **No physical progress, revised cost or coordinates exist** in the data, so
    three detectors from our original design were removed rather than faked.
+9. **The delay forecast can be wrong about any single work.** A slow district may
+   also be one that does not enter completions in the portal.
 
 ---
 
@@ -241,14 +308,18 @@ Volunteer at least three before being asked.
    problem in one line.
 2. **Data quality** — 100% match rates, four quarantined rows. Thirty seconds,
    and it buys credibility for everything after.
-3. **Priority queue** — 681 High out of 20,187.
-4. **Open one work** — the Deoria high-mast lighting at ₹1.90 crore against a
-   ₹2.10 lakh peer median.
+3. **Priority queue** — 569 High out of 20,187.
+4. **Open the first work** — ₹1.45 crore in Chandauli. The whole description is
+   "Please see the attached list." It is marked complete and has no payment
+   record. Say: "This may be fine, but somebody should ask for the list."
 5. **Points breakdown** — show that the numbers add to the score.
-6. **Similar works** — the near-identical pair, side by side. Say "potentially
+6. **Similar works** — filter the queue to Andhra Pradesh and open row 5. Two
+   Kadapa road works, same day, same words, ₹25 lakh each. Say "potentially
    similar, requires verification".
-7. **Detectors page** — what ran, what was skipped, and why.
-8. **Close on limitations.** Say the benchmark is synthetic before anyone asks.
+7. **Delay forecast** — show the table of past dates first, then filter to
+   Telangana.
+8. **Detectors page** — what ran, what was skipped, and why.
+9. **Close on limitations.** Say the benchmark is synthetic before anyone asks.
 
 Run entirely from local files. Never depend on a live site.
 
@@ -263,11 +334,16 @@ have shown and move on. Do not debug in front of judges.
 |---|---|
 | Works ingested | 20,187 |
 | Completed / with payments | 10,232 / 10,072 |
+| Still open | 9,955 |
+| Works a district must inspect *(para 4.5.2)* | at least 10% a year |
 | Payment records aggregated | 17,000 |
 | Match rate | 100.0% |
 | Rows quarantined | 4 |
-| High band | 681 (3.4%) |
+| High band | 569 (2.8%) |
+| Bulk orders compared per item | 257 |
+| Works with a delay forecast | 3,639 |
+| Forecast ranked right on past dates | 72% (simple guess: 65%) |
 | Works with a strong peer group | 8,732 |
 | "Normal/Others" share of category | 97.3% |
 | Benchmark ROC-AUC *(synthetic)* | 0.977 |
-| Tests | 67 |
+| Tests | 108 |

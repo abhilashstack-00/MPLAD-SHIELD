@@ -110,6 +110,9 @@ mplad_shield/          Python risk engine
   scoring.py           combination, explanations, queue, agency rollup
   evaluate.py          ROC-AUC, average precision, precision/recall @ k
   pipeline.py          orchestration and export
+  risk/                V2 engine, used on the real exports by score_works.py
+    quantity.py        items per sanction, so bulk orders compare per item
+    delay.py           delay forecast; must never feed the risk score
 run.py                 CLI entry point
 tests/                 pytest suite
 outputs/               generated — scored.json is the UI's input
