@@ -1,8 +1,8 @@
+# Started by hand only. It needs a release with MPLAD-SHIELD_payloads.zip, and there is none yet.
+# The live dashboard is on Netlify.
 name: Deploy dashboard to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

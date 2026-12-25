@@ -5,3 +5,4 @@ pyarrow>=15          # data/interim/*.parquet
 python-calamine>=0.2 # reads the MPLADS exports; openpyxl cannot
 shap>=0.44        # optional: enables SHAP attribution for the multivariate layer
 pytest>=7.0       # tests only
+openpyxl>=3.1     # tests only: writes the small sample exports they read
