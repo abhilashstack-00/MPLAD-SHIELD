@@ -1,5 +1,7 @@
 # MPLAD-SHIELD: risk scoring and review priority for MPLADS works
 
+[![Tests](https://github.com/abhilashstack-00/MPLAD-SHIELD/actions/workflows/tests.yml/badge.svg)](https://github.com/abhilashstack-00/MPLAD-SHIELD/actions/workflows/tests.yml)
+
 MPLAD-SHIELD reads the official MPLADS exports, matches each sanctioned work with its completion and payment records, and ranks the works by how unusual they look next to similar works. The result is a list that tells a human reviewer which works to check first.
 
 The tool only points at patterns that look unusual. Every decision about a work stays with the people reviewing it.
