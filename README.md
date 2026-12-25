@@ -8,6 +8,10 @@ The tool only points at patterns that look unusual. Every decision about a work 
 
 **Live demo:** https://mplad-shield-v8.netlify.app (20,187 real works, data as of 24 September 2026)
 
+Built for Smart India Hackathon 2026 (problem statement 26102) by team Vigilantes.
+
+![The dashboard's overview page: 20,187 works read, 5,072 flagged for review, and how they split into high, medium and low priority](docs/overview.webp)
+
 ---
 
 ## Two data modes: check which one you're looking at
